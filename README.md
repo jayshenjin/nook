@@ -3,12 +3,7 @@
 一款 macOS 桌面灵感收集小工具。看到想记下的东西，框一下、写一句，就收进桌面角落。记录与截图全部保存在本机，不上传任何服务器。
 
 <p align="center">
-  <img src="preview/展示-角落集合.png" width="240" alt="桌面角落集合" />
-  <img src="preview/展示-输入面板.png" width="240" alt="截图后的输入面板" />
-</p>
-
-<p align="center">
-  <img src="preview/展示-胶囊.png" width="260" alt="收起态的桌面胶囊" />
+  <img src="preview/界面总览.png" width="760" alt="Nook 界面总览：输入面板、桌面角落集合与收起态胶囊" />
 </p>
 
 ## 它能做什么
