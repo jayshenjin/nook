@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --paper: #FBF7EE;
+    --paper-deep: #F2EBDD;
+    --ink: #29251E;
+    --ink-soft: #5F594E;
+    --muted: #9C9484;
+    --line: rgba(80,64,40,.14);
+    --screen: #2C2C28;
+    --screen-text: #EAE4D0;
+    --blue: #A9D7F5;
+    --yellow: #F8DE8A;
+    --green: #A8DC83;
+    --pink: #F6B9CB;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    color: var(--ink); background: var(--paper); font-size: 13px;
+    display: flex; flex-direction: column;
+    background-image:
+      linear-gradient(rgba(120,100,60,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(120,100,60,.035) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .bar {
+    height: 52px; flex: none; display: flex; align-items: center; justify-content: flex-end;
+    padding: 0 14px 0 18px;
+    background: linear-gradient(180deg,#FFFCF5,#F5EEDF);
+    border-bottom: 1px solid var(--line);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 2px 6px rgba(70,55,30,.06);
+    -webkit-app-region: drag;
+  }
+  .dot {
+    display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 9px; vertical-align: 1px;
+    background: radial-gradient(circle at 32% 30%, #8FE9B3, #35BC6F 68%);
+    box-shadow: 0 0 0 3px rgba(70,200,130,.16), 0 1px 2px rgba(0,0,0,.2);
+  }
+  .x {
+    -webkit-app-region: no-drag; cursor: pointer; width: 26px; height: 26px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; color: #9A907E; background: rgba(80,64,40,.06);
+    font-size: 11px; border: 1px solid rgba(80,64,40,.08);
+  }
+  .x:hover { background: #EF8D8D; color: #fff; }
+  .x svg { display: block; }
+  .content { flex: 1; overflow-y: auto; padding: 16px 18px 12px; }
+  .content::-webkit-scrollbar { width: 7px; }
+  .content::-webkit-scrollbar-thumb { background: rgba(80,64,40,.18); border-radius: 4px; }
+
+  /* 拍立得相框 */
+  .photo {
+    position: relative; background: #fff; padding: 9px 9px 22px; border-radius: 4px;
+    box-shadow: 0 8px 20px rgba(70,52,24,.16), 0 1px 2px rgba(0,0,0,.08);
+    transform: rotate(-.5deg); margin: 7px 4px 6px;
+  }
+  .photo::before {
+    content: ''; position: absolute; top: -8px; left: 50%; margin-left: -8px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, #8CEFB2, #2FB568 70%);
+    box-shadow: 0 2px 5px rgba(0,0,0,.28), inset 0 -2px 3px rgba(0,0,0,.14);
+    z-index: 2;
+  }
+  .preview {
+    width: 100%; height: auto; display: block; cursor: zoom-in; border-radius: 2px;
+  }
+  .imgtip { font-size: 10px; color: var(--muted); text-align: center; margin-top: 7px; letter-spacing: .3px; }
+
+  .label { font-size: 11px; color: #7C745F; margin-bottom: 7px; display: block; font-weight: 800; letter-spacing: .6px; }
+  textarea, input[type=text] {
+    width: 100%; font: inherit; color: var(--ink);
+    border: 1.5px solid var(--line); border-radius: 11px;
+    padding: 10px 12px; background: #FFFEFA; outline: none; resize: none;
+    box-shadow: inset 0 1px 3px rgba(70,55,30,.04);
+  }
+  textarea:focus, input[type=text]:focus { border-color: #E3BE5E; box-shadow: 0 0 0 3px rgba(248,222,138,.35); }
+  textarea { min-height: 74px; line-height: 1.6; }
+  .field { margin-bottom: 14px; }
+  .url-row { display: flex; gap: 7px; }
+  .url-row input { flex: 1; min-width: 0; }
+  .mini {
+    flex: none; border: 1px solid rgba(80,64,40,.16); background: linear-gradient(180deg,#FFFCF5,#F2EADA);
+    color: #6B6353; border-radius: 10px; padding: 0 11px; cursor: pointer; font: inherit;
+    font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    box-shadow: 0 2px 0 rgba(80,64,40,.12);
+  }
+  .mini:hover { border-color: #D8B65C; color: #8A6A16; }
+  .mini:active { transform: translateY(2px); box-shadow: none; }
+
+  /* 马卡龙按键 */
+  .toolbar { display: flex; gap: 9px; margin: 12px 0 14px; }
+  .tool {
+    flex: 1; min-width: 0; border: 1px solid rgba(80,64,40,.14);
+    color: #3E382C; border-radius: 12px; padding: 11px 6px; cursor: pointer;
+    font: inherit; font-size: 12px; font-weight: 800; display: flex; align-items: center;
+    justify-content: center; gap: 6px;
+    box-shadow: 0 3px 0 rgba(80,64,40,.16), 0 5px 10px rgba(70,55,30,.08);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .tool:active { transform: translateY(3px); box-shadow: 0 0 0 rgba(0,0,0,0); }
+  .tool svg { flex: none; }
+  .tool-label { white-space: nowrap; }
+  #extract { background: linear-gradient(180deg,#C3E6FA,#9CD0F2); }
+  #translateBtn { background: linear-gradient(180deg,#FCE9A8,#F5D576); }
+  .tool:disabled { opacity: .55; cursor: default; }
+  /* 翻译覆盖层：译文直接叠加在截图对应文字位置 */
+  .tr-layer { position: absolute; inset: 9px 9px 22px; overflow: hidden; pointer-events: none; }
+  .tr-bit {
+    position: absolute; background: rgba(255,253,247,.94);
+    border: 1px solid rgba(80,64,40,.16); border-radius: 4px;
+    color: #3A342A; font-weight: 700; line-height: 1.15;
+    display: flex; align-items: center; overflow: hidden;
+    padding: 0 3px; box-shadow: 0 1px 2px rgba(70,52,24,.18);
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 6px 13px; border-radius: 15px; border: 1px solid rgba(80,64,40,.14);
+    background: #FFFEFA; color: #7A7262; cursor: pointer; font-size: 11.5px; font-weight: 700;
+    box-shadow: 0 1px 2px rgba(70,55,30,.06);
+  }
+  .chip:hover { transform: translateY(-1px); }
+  .chip.on { background: var(--pink); border-color: #E490AA; color: #773348; transform: rotate(-1.5deg); }
+  .chip.on.c1 { background: #D6EFFB; border-color: #8FC5E5; color: #2E5D7A; }
+  .chip.on.c2 { background: #E4F3CE; border-color: #A8CE7C; color: #4C6B2E; }
+  .chip.on.c3 { background: #F7E4AA; border-color: #D9BA68; color: #715522; }
+
+  .foot {
+    height: 62px; flex: none; border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg,#F6EFE2,#F0E8DA);
+  }
+  .hintkey { font-size: 10.5px; color: #9A917F; }
+  .actions { display: flex; gap: 9px; }
+  .btn {
+    font: inherit; cursor: pointer; border-radius: 11px; padding: 9px 16px; font-weight: 800;
+    border: 1px solid rgba(80,64,40,.14); background: #FFFEFA; color: #6B6353;
+    box-shadow: 0 2px 0 rgba(80,64,40,.12);
+  }
+  .btn:hover { background: #fff; }
+  .btn:active { transform: translateY(2px); box-shadow: none; }
+  .btn.primary {
+    background: linear-gradient(180deg,#B7E894,#96D473); border-color: #7DBB5D;
+    color: #213B16; box-shadow: 0 3px 0 #74A958, 0 5px 10px rgba(90,140,60,.2);
+  }
+  .btn.primary:hover { background: linear-gradient(180deg,#C0EE9F,#9ED97D); }
+  .toast { font-size: 10.5px; color: #C77B3B; margin-left: 5px; font-weight: 700; }
+
+  /* 设置按钮 + 弹层 */
+  .foot-left { display: flex; align-items: center; gap: 10px; }
+  .gear {
+    width: 27px; height: 27px; flex: none; cursor: pointer; color: #8A8272;
+    border: 1px solid rgba(80,64,40,.14); border-radius: 50%;
+    background: linear-gradient(180deg,#FFFCF5,#F2EADA);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 0 rgba(80,64,40,.12);
+    -webkit-app-region: no-drag;
+  }
+  .gear:hover { color: #5F9B72; border-color: #A8CBA5; }
+  .gear:active { transform: translateY(2px); box-shadow: none; }
+  .settings-pop {
+    display: none; position: fixed; left: 12px; bottom: 68px; z-index: 60;
+    -webkit-app-region: no-drag;
+    width: 262px; padding: 14px 15px 13px;
+    background: linear-gradient(180deg,#FFFCF5,#F7F0E1);
+    border: 1px solid rgba(80,64,40,.2); border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(50,40,25,.24), inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .settings-pop.show { display: block; }
+  .settings-title {
+    font-size: 12px; font-weight: 800; color: #4A4438; letter-spacing: .5px;
+    display: flex; align-items: center; gap: 7px; margin-bottom: 12px;
+  }
+  .settings-title::before {
+    content: ''; width: 7px; height: 7px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, #8FE9B3, #35BC6F 68%);
+    box-shadow: 0 0 0 3px rgba(70,200,130,.14);
+  }
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 10px; border-radius: 10px; background: rgba(255,255,255,.7);
+    border: 1px solid rgba(80,64,40,.08);
+  }
+  .setting-label { font-size: 11.5px; font-weight: 700; color: #5F5849; }
+  .setting-sub { font-size: 10px; color: #A19988; margin-top: 2px; }
+  .switch {
+    width: 38px; height: 21px; flex: none; border-radius: 11px; cursor: pointer;
+    border: 1px solid rgba(80,64,40,.16); position: relative; padding: 0;
+    background: #D8D3C8; transition: background .16s;
+  }
+  .switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.22);
+    transition: transform .16s;
+  }
+  .switch.on { background: linear-gradient(180deg,#A4E086,#7BC65F); border-color: #6AAC50; }
+  .switch.on::after { transform: translateX(17px); }
+  .lightbox {
+    display: none; position: fixed; inset: 0; z-index: 99;
+    background: rgba(30,26,20,.96); cursor: zoom-out;
+    align-items: center; justify-content: center;
+  }
+  .lightbox.show { display: flex; }
+  .lightbox img { width: 100%; height: 100%; object-fit: contain; }
+  .lb-close {
+    position: absolute; top: 12px; right: 12px; z-index: 2;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: rgba(255,255,255,.14); color: rgba(255,255,255,.88);
+    border: 1px solid rgba(255,255,255,.22); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .lb-close:hover { background: rgba(255,255,255,.26); color: #fff; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="x" id="close" title="关闭">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="photo">
+      <img class="preview" id="preview" alt="截图预览" title="点击查看大图">
+      <div class="tr-layer" id="trLayer"></div>
+      <div class="imgtip">点击图片查看大图</div>
+    </div>
+
+    <div class="toolbar">
+      <button class="tool" id="extract">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <span class="tool-label">提取图中链接</span>
+      </button>
+      <button class="tool" id="translateBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/>
+          <path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>
+        </svg>
+        <span class="tool-label">翻译图中文字</span>
+      </button>
+    </div>
+
+
+    <div class="field">
+      <label class="label" for="note">备注</label>
+      <textarea id="note" placeholder="想到什么？记一句就好…"></textarea>
+    </div>
+    <div class="field">
+      <label class="label" for="url">网页链接</label>
+      <div class="url-row">
+        <input type="text" id="url" placeholder="粘贴链接，或从浏览器抓取">
+        <button class="mini" id="fetch">抓取当前网页</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label">标签</label>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+
+  <div class="settings-pop" id="settingsPop">
+    <div class="settings-title">设置</div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">开机自动启动</div>
+        <div class="setting-sub">登录 Mac 时自动在后台运行</div>
+      </div>
+      <button class="switch" id="autoLaunchSwitch" title="开机自动启动"></button>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="foot-left">
+      <div class="gear" id="settingsBtn" title="设置">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </div>
+      <span class="hintkey">⌘ + Enter 保存 · Esc 取消 <span class="toast" id="toast"></span></span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="cancel">取消</button>
+      <button class="btn primary" id="save">收进角落</button>
+    </div>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let tags = [];
+  let selected = new Set();
+  let ocrText = '';
+  let ocrUrls = [];
+  let ocrBlocks = [];
+  let translateTarget = 'zh';
+
+  function toast(msg) {
+    $('toast').textContent = msg;
+    setTimeout(() => { if ($('toast').textContent === msg) $('toast').textContent = ''; }, 2500);
+  }
+
+  window.nook.onPanelInit(data => {
+    $('preview').src = data.image;
+    $('url').value = data.url || '';
+    tags = data.tags || [];
+    selected = new Set();
+    renderChips();
+    setTimeout(() => $('note').focus(), 120);
+  });
+
+  function renderChips() {
+    $('chips').innerHTML = '';
+    tags.forEach((t, i) => {
+      const el = document.createElement('div');
+      el.className = 'chip c' + (i % 4) + (selected.has(t) ? ' on' : '');
+      el.textContent = t;
+      el.onclick = () => {
+        if (selected.has(t)) selected.delete(t); else selected.add(t);
+        renderChips();
+      };
+      $('chips').appendChild(el);
+    });
+  }
+
+  // 懒加载 OCR：点任一智能按钮时才识别，结果缓存供两处复用
+  async function ensureOCR() {
+    if (ocrText || ocrUrls.length) return true;
+    $('extract').disabled = true; $('translateBtn').disabled = true;
+    $('extract').querySelector('.tool-label').textContent = '识别中…';
+    try {
+      const r = await window.nook.ocr($('preview').src);
+      ocrText = r.text || '';
+      ocrUrls = r.urls || [];
+      ocrBlocks = r.blocks || [];
+      if (!ocrText && !ocrUrls.length) {
+        toast(r.error ? '识别失败' : '图中未识别到文字');
+        return false;
+      }
+      return true;
+    } finally {
+      $('extract').disabled = false; $('translateBtn').disabled = false;
+      $('extract').querySelector('.tool-label').textContent = '提取图中链接';
+    }
+  }
+
+  // 提取图中链接：把识别出的 URL 填进链接框，多个时用换行分隔
+  $('extract').onclick = async () => {
+    const ok = await ensureOCR();
+    if (!ok) return;
+    if (!ocrUrls.length) { toast('图中未发现链接'); return; }
+    const existing = $('url').value.trim();
+    const merged = [...new Set([...existing.split(/\s+/).filter(Boolean), ...ocrUrls])];
+    $('url').value = merged.join('\n');
+    toast(`提取到 ${ocrUrls.length} 个链接，已填入网页链接`);
+  };
+
+  // 翻译图中文字：OCR → 逐块翻译 → 译文覆盖叠加在截图对应位置
+  async function renderTranslationOverlay() {
+    const layer = $('trLayer');
+    layer.innerHTML = '';
+    if (!ocrBlocks.length) return;
+    const img = $('preview');
+    const W = img.clientWidth, H = img.clientHeight;
+    if (!W || !H) return;
+    let done = 0, failed = 0;
+    for (const b of ocrBlocks) {
+      const div = document.createElement('div');
+      div.className = 'tr-bit';
+      div.textContent = '…';
+      // Vision 坐标原点在左下，换算到 CSS 左上原点
+      div.style.left = (b.x * 100) + '%';
+      div.style.top = ((1 - b.y - b.h) * 100) + '%';
+      div.style.width = Math.max(b.w * 100, 4) + '%';
+      div.style.minHeight = Math.max(b.h * 100, 2.4) + '%';
+      div.style.fontSize = Math.max(8, Math.min(13, b.h * H * 0.72)) + 'px';
+      layer.appendChild(div);
+    }
+    for (let i = 0; i < ocrBlocks.length; i++) {
+      const b = ocrBlocks[i];
+      const div = layer.children[i];
+      try {
+        const r = await window.nook.translate(b.text, translateTarget);
+        if (r && r.translation) { div.textContent = r.translation; done++; }
+        else { div.textContent = b.text; failed++; }
+      } catch (e) { div.textContent = b.text; failed++; }
+    }
+    toast(done ? `已翻译 ${done} 处文字` : (failed ? '翻译失败，请稍后再试' : '图中无文字'));
+  }
+  $('translateBtn').onclick = async () => {
+    const ok = await ensureOCR();
+    if (!ok) return;
+    if (!ocrBlocks.length) { toast('图中未识别到文字'); return; }
+    $('translateBtn').disabled = true;
+    $('translateBtn').querySelector('.tool-label').textContent = '翻译中…';
+    try {
+      await renderTranslationOverlay();
+    } finally {
+      $('translateBtn').disabled = false;
+      $('translateBtn').querySelector('.tool-label').textContent = '翻译图中文字';
+    }
+  };
+
+
+  $('preview').onclick = () => {
+    let box = $('lightbox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'lightbox'; box.className = 'lightbox';
+      box.innerHTML = '<img alt="大图"><button class="lb-close" title="关闭"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>';
+      document.body.appendChild(box);
+      box.onclick = () => box.classList.remove('show');
+    }
+    box.querySelector('img').src = $('preview').src;
+    box.classList.add('show');
+  };
+
+  function doSave() {
+    const payload = {
+      image: $('preview').src,
+      note: $('note').value.trim(),
+      url: $('url').value.trim(),
+      tags: Array.from(selected)
+    };
+    window.nook.save(payload);
+  }
+
+  $('save').onclick = doSave;
+  $('cancel').onclick = () => window.nook.cancelPanel();
+  $('close').onclick = () => window.nook.cancelPanel();
+
+  // 设置弹层：开机自动启动开关
+  async function refreshAutoLaunch() {
+    try {
+      const on = await window.nook.getAutoLaunch();
+      $('autoLaunchSwitch').classList.toggle('on', !!on);
+    } catch (e) {}
+  }
+  $('settingsBtn').onclick = (e) => {
+    e.stopPropagation();
+    const pop = $('settingsPop');
+    const willShow = !pop.classList.contains('show');
+    pop.classList.toggle('show', willShow);
+    if (willShow) refreshAutoLaunch();
+  };
+  $('autoLaunchSwitch').onclick = async (e) => {
+    e.stopPropagation();
+    const sw = $('autoLaunchSwitch');
+    const next = !sw.classList.contains('on');
+    sw.classList.toggle('on', next);
+    try {
+      const r = await window.nook.setAutoLaunch(next);
+      if (!r || !r.ok) { sw.classList.toggle('on', !next); toast('设置失败'); }
+      else toast(next ? '已开启开机启动' : '已关闭开机启动');
+    } catch (err) {
+      sw.classList.toggle('on', !next);
+      toast('设置失败');
+    }
+  };
+  document.addEventListener('click', (e) => {
+    const pop = $('settingsPop');
+    if (pop.classList.contains('show') && !pop.contains(e.target) && e.target !== $('settingsBtn')) {
+      pop.classList.remove('show');
+    }
+  });
+
+  $('fetch').onclick = async () => {
+    const btn = $('fetch');
+    btn.textContent = '抓取中…';
+    const url = await window.nook.fetchUrl();
+    if (url) { $('url').value = url; $('toast').textContent = '已填入'; }
+    else { $('toast').textContent = '未获取到，请手动粘贴'; }
+    btn.textContent = '抓取当前网页';
+    setTimeout(() => { $('toast').textContent = ''; }, 2500);
+  };
+
+  window.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); doSave(); }
+    if (e.key === 'Escape') window.nook.cancelPanel();
+  });
+</script>
+</body>
+</html>

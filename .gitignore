@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+npm-debug.log*
+
+# 活动投稿工作文件（含内部流程信息与待填个人信息，不进公开仓库）
+参赛材料/

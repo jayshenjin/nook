@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --paper: #FBF7EE;
+    --paper-deep: #F1E9D9;
+    --ink: #2B271F;
+    --muted: #9B9382;
+    --line: rgba(80,64,40,.14);
+    --green: #59BF7C;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    color: var(--ink); font-size: 13px;
+  }
+
+  /* ---------- collapsed pill：奶油收纳条 ---------- */
+  #pill {
+    display: none; height: 100%; align-items: center; justify-content: space-between;
+    padding: 0 10px 0 15px; border-radius: 24px;
+    background: linear-gradient(180deg,#FFFCF5,#F1E9DA);
+    border: 1px solid rgba(80,64,40,.18);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+    -webkit-app-region: no-drag; cursor: grab;
+  }
+  body.collapsed #pill { display: flex; }
+  body.collapsed #panel { display: none; }
+  .pill-left { display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  .pill-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, #8FE9B3, #35BC6F 68%);
+    box-shadow: 0 0 0 3px rgba(70,200,130,.16), 0 1px 2px rgba(0,0,0,.2);
+  }
+  .pill-name { font-weight: 800; font-size: 12.5px; letter-spacing: .5px; color: #3A342A; }
+  .pill-count {
+    color: #7C745F; font-size: 11px; font-weight: 800;
+    background: rgba(80,64,40,.08); padding: 1px 7px; border-radius: 10px;
+  }
+  .pill-open {
+    -webkit-app-region: no-drag; cursor: pointer; color: #8A8272;
+    border: none; background: transparent; font-size: 11.5px; font-weight: 700;
+    padding: 4px 3px 4px 8px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .pill-open:hover { color: var(--green); }
+  .pill-actions { display: flex; align-items: center; gap: 2px; -webkit-app-region: no-drag; }
+
+  /* ---------- expanded panel：奶油机身 ---------- */
+  #panel {
+    display: flex; flex-direction: column; height: 100%;
+    background: var(--paper);
+    background-image:
+      linear-gradient(rgba(120,100,60,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(120,100,60,.04) 1px, transparent 1px);
+    background-size: 22px 22px;
+    border: 1px solid rgba(80,64,40,.18);
+    border-radius: 18px; overflow: hidden;
+    box-shadow: 0 12px 34px rgba(50,40,25,.22), inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .head {
+    height: 50px; flex: none; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 10px 0 15px;
+    background: linear-gradient(180deg,#FFFCF5,#F4EDDE);
+    border-bottom: 1px solid var(--line);
+    -webkit-app-region: drag;
+  }
+  .head-left { display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  .head-title { font-size: 13px; font-weight: 800; letter-spacing: .5px; color: #3A342A; }
+  .head-count { color: #918A79; font-size: 11px; }
+  .head-actions { display: flex; gap: 3px; -webkit-app-region: no-drag; }
+  .icon-btn {
+    width: 28px; height: 28px; border: none; background: rgba(80,64,40,.06);
+    border-radius: 50%; color: #857C6B; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-app-region: no-drag;
+  }
+  .icon-btn:hover { background: rgba(80,64,40,.13); color: var(--ink); }
+  .icon-btn svg { display: block; }
+  .icon-btn.on { color: #5F9B72; background: rgba(110,190,130,.14); }
+
+
+  .list { flex: 1; overflow-y: auto; padding: 10px 9px 6px; }
+  .list::-webkit-scrollbar { width: 7px; }
+  .list::-webkit-scrollbar-thumb { background: rgba(80,64,40,.2); border-radius: 4px; }
+
+  /* 便利贴卡片：淡黄 / 淡绿 / 淡粉循环 */
+  .card {
+    display: flex; gap: 9px; padding: 11px 9px 10px 15px; border-radius: 9px;
+    cursor: pointer; margin-bottom: 9px; position: relative;
+    border: 1px solid rgba(80,64,40,.07);
+    box-shadow: 0 2px 7px rgba(70,52,24,.11);
+    transform: rotate(-.35deg);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .card:nth-child(3n+1) { background: #FFF6C9; }
+  .card:nth-child(3n+2) { background: #E9F5D4; }
+  .card:nth-child(3n+3) { background: #FCE2EA; }
+  .card:nth-child(6n+4) { transform: rotate(.4deg); }
+  .card:nth-child(6n+5) { transform: rotate(-.2deg); }
+  .card::before {
+    content: ''; position: absolute; top: 4px; left: 5px; width: 8px; height: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #FFB4B4, #E26464 70%);
+    box-shadow: 0 1px 2px rgba(0,0,0,.28);
+  }
+  .card:hover { transform: rotate(0) translateY(-2px); box-shadow: 0 6px 14px rgba(70,52,24,.18); }
+  /* 待办勾选 */
+  .check {
+    width: 18px; height: 18px; flex: none; align-self: center;
+    border: 1.5px solid rgba(80,64,40,.3); border-radius: 6px;
+    background: rgba(255,255,255,.7); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: transparent; font-size: 12px; font-weight: 900; line-height: 1;
+    box-shadow: inset 0 1px 2px rgba(70,55,30,.06);
+    transition: background .12s, border-color .12s, transform .12s;
+  }
+  .check:hover { border-color: #6BBE86; background: #fff; transform: scale(1.08); }
+  .check.on {
+    background: linear-gradient(180deg,#A4E086,#7BC65F); border-color: #6AAC50;
+    color: #fff; box-shadow: 0 1px 4px rgba(80,150,60,.32);
+  }
+  /* 已完成：整体褪成灰调，不再保留马卡龙固有色 */
+  .card.done {
+    opacity: .72;
+    background: #E7E5E0 !important;
+    border-color: rgba(90,90,90,.1);
+    box-shadow: 0 2px 6px rgba(70,70,70,.07);
+  }
+  .card.done::before {
+    background: radial-gradient(circle at 35% 30%, #CBC8C1, #9B9790 70%);
+    box-shadow: 0 1px 2px rgba(0,0,0,.18);
+  }
+  .card.done .check.on {
+    background: linear-gradient(180deg,#BDBAB3,#9C9992);
+    border-color: #8E8B84;
+    color: #F4F3F0;
+    box-shadow: 0 1px 3px rgba(60,60,60,.2);
+  }
+  .card.done .thumb { filter: grayscale(1); opacity: .85; }
+  .card.done .card-title {
+    color: #8B8B8B;
+    text-decoration: line-through;
+    text-decoration-color: rgba(110,110,110,.7);
+    text-decoration-thickness: 2px;
+  }
+  .card.done .card-meta, .card.done .tag { color: #A5A5A5; }
+  .card.done .tag { background: rgba(255,255,255,.6); border-color: rgba(255,255,255,.7); }
+  .thumb {
+    width: 54px; height: 52px; flex: none; border-radius: 3px;
+    background: #fff; padding: 3px 3px 6px; object-fit: cover;
+    border: 1px solid rgba(80,64,40,.12);
+    box-shadow: 0 2px 5px rgba(70,55,30,.16);
+  }
+  .card-body { min-width: 0; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  .card-title {
+    font-size: 12.5px; line-height: 1.5; font-weight: 800; color: #37312A;
+    text-decoration: underline; text-decoration-color: rgba(166,108,214,.55);
+    text-decoration-thickness: 2px; text-underline-offset: 3px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-meta { font-size: 10.5px; color: #8C8372; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-tags { display: flex; gap: 4px; margin-top: 1px; overflow: hidden; }
+  .tag {
+    font-size: 10px; padding: 2px 7px; border-radius: 8px; font-weight: 800;
+    background: rgba(255,255,255,.8); color: #6A5A8A; white-space: nowrap;
+    border: 1px solid rgba(255,255,255,.9);
+  }
+  .del {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 19px; height: 19px;
+    border-radius: 50%; background: rgba(255,255,255,.92);
+    color: #A39B8B; cursor: pointer; display: none; align-items: center; justify-content: center;
+    font-size: 11px; border: 1px solid rgba(80,64,40,.12);
+  }
+  .card:hover .del { display: flex; }
+  .del:hover { color: #D94F4F; background: #fff; }
+
+  /* 删除确认弹窗：与整体奶油便签风格统一 */
+  .confirm-mask {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(58,48,32,.28); backdrop-filter: blur(2px);
+    align-items: center; justify-content: center;
+  }
+  .confirm-mask.show { display: flex; }
+  .confirm-box {
+    width: 218px; background: linear-gradient(180deg,#FFFCF5,#F4EDDE);
+    border: 1px solid rgba(80,64,40,.2); border-radius: 14px;
+    box-shadow: 0 14px 34px rgba(50,40,25,.28), inset 0 1px 0 rgba(255,255,255,.9);
+    padding: 18px 16px 14px; text-align: center;
+    animation: pop .16s ease-out;
+  }
+  @keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .confirm-msg { font-size: 12.5px; font-weight: 700; color: #4A4234; margin-bottom: 14px; }
+  .confirm-actions { display: flex; gap: 8px; justify-content: center; }
+  .confirm-btn {
+    flex: 1; height: 30px; border-radius: 9px; border: none; cursor: pointer;
+    font-size: 11.5px; font-weight: 800; letter-spacing: .4px;
+  }
+  .confirm-cancel {
+    background: rgba(80,64,40,.08); color: #857C6B;
+  }
+  .confirm-cancel:hover { background: rgba(80,64,40,.15); }
+  .confirm-ok {
+    background: linear-gradient(180deg,#7ED49A,#5FBE80); color: #fff;
+    box-shadow: 0 2px 5px rgba(78,178,116,.4), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .confirm-ok:hover { filter: brightness(1.05); }
+
+  .empty {
+    height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; color: var(--muted); gap: 9px; text-align: center; padding: 20px;
+  }
+  .empty-icon {
+    width: 46px; height: 46px; border-radius: 12px; background: #FFF6C9;
+    display: flex; align-items: center; justify-content: center;
+    transform: rotate(-4deg); box-shadow: 0 3px 8px rgba(70,52,24,.12);
+    border: 1px solid rgba(80,64,40,.08);
+  }
+  .empty-title { font-size: 13px; color: #6B6353; font-weight: 800; }
+  .empty-sub { font-size: 11px; line-height: 1.7; color: #A19988; }
+
+  .foot {
+    height: 46px; flex: none; border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 11px;
+    background: linear-gradient(180deg,#F6EFE2,#F0E8DA);
+  }
+  .new-btn {
+    font: inherit; font-size: 11.5px; cursor: pointer; font-weight: 800;
+    border: 1px solid #7DBB5D; border-radius: 11px; padding: 6px 12px;
+    background: linear-gradient(180deg,#B7E894,#96D473); color: #213B16;
+    box-shadow: 0 2px 0 #74A958;
+  }
+  .new-btn:hover { background: linear-gradient(180deg,#C0EE9F,#9ED97D); }
+  .new-btn:active { transform: translateY(2px); box-shadow: none; }
+  .hint { font-size: 10px; color: #A19988; }
+  .resize {
+    position: absolute; right: 0; bottom: 0; width: 16px; height: 16px;
+    cursor: nwse-resize; z-index: 5;
+  }
+  .resize::after {
+    content: ''; position: absolute; right: 3px; bottom: 3px;
+    width: 8px; height: 8px; border-right: 2px solid #9DBA82; border-bottom: 2px solid #9DBA82;
+    border-radius: 0 0 3px 0;
+  }
+
+  /* ---------- detail overlay ---------- */
+  #detail {
+    display: none; position: absolute; inset: 0; z-index: 10;
+    background: var(--paper); flex-direction: column;
+    -webkit-app-region: no-drag;
+  }
+  #detail.show { display: flex; }
+  .detail-head {
+    height: 46px; flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px 0 10px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg,#FFFCF5,#F4EDDE);
+    -webkit-app-region: no-drag;
+  }
+  .detail-head-left { display: flex; align-items: center; gap: 9px; }
+  .detail-back svg { margin-left: 1px; }
+  .detail-body { flex: 1; overflow-y: auto; padding: 14px; }
+  .detail-body img {
+    width: 100%; border-radius: 4px; display: block;
+    background: #fff; padding: 6px 6px 16px;
+    box-shadow: 0 4px 12px rgba(70,52,24,.14);
+  }
+  .detail-note {
+    width: 100%; margin-top: 14px; min-height: 72px; font: inherit; line-height: 1.6;
+    border: 1.5px solid var(--line); border-radius: 11px; padding: 11px; resize: none; outline: none;
+    background: #FFFEFA;
+  }
+  .detail-note:focus { border-color: #E3BE5E; box-shadow: 0 0 0 3px rgba(248,222,138,.35); }
+  .detail-url {
+    margin-top: 11px; font-size: 11.5px; color: #4E8C63; cursor: pointer; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .detail-url:hover { text-decoration: underline; }
+  .detail-foot {
+    height: 50px; flex: none; border-top: 1px solid var(--line); display: flex;
+    align-items: center; justify-content: flex-end; gap: 8px; padding: 0 12px;
+    background: linear-gradient(180deg,#F6EFE2,#F0E8DA);
+  }
+</style>
+</head>
+<body class="collapsed">
+
+<div id="pill">
+  <div class="pill-left">
+    <span class="pill-dot"></span>
+    <span class="pill-name">Nook</span>
+    <span class="pill-count" id="pillCount">0</span>
+  </div>
+  <div class="pill-actions">
+    <button class="pill-open" id="pillOpen">展开
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="panel">
+  <div class="head">
+    <div class="head-left">
+      <span class="pill-dot"></span>
+      <span class="head-title">Nook</span>
+      <span class="head-count" id="headCount">0 条记录</span>
+    </div>
+    <div class="head-actions">
+      <button class="icon-btn" id="collapse" title="收起">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="list" id="list"></div>
+
+  <div class="foot">
+    <button class="new-btn" id="newBtn">＋ 新截图</button>
+    <span class="hint">⌘⇧8 框选截图</span>
+  </div>
+  <div class="resize" id="resize"></div>
+
+  <div id="detail">
+    <div class="detail-head">
+      <div class="detail-head-left">
+        <button class="icon-btn detail-back" id="detailBack" title="返回列表">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
+          </svg>
+        </button>
+        <span style="font-size:13px;font-weight:600;">记录详情</span>
+      </div>
+    </div>
+    <div class="detail-body">
+      <img id="detailImg" alt="">
+      <textarea class="detail-note" id="detailNote" placeholder="写点备注…"></textarea>
+      <div class="detail-url" id="detailUrl"></div>
+    </div>
+    <div class="detail-foot">
+      <button class="new-btn" id="revealBtn">在 Finder 中显示</button>
+      <button class="new-btn" id="detailSave">保存修改</button>
+    </div>
+  </div>
+</div>
+
+
+  <div class="confirm-mask" id="confirmMask">
+    <div class="confirm-box">
+      <div class="confirm-msg" id="confirmMsg">删除这条记录？</div>
+      <div class="confirm-actions">
+        <button class="confirm-btn confirm-cancel" id="confirmCancel">取消</button>
+        <button class="confirm-btn confirm-ok" id="confirmOk">删除</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let items = [];
+  let activeId = null;
+  let imageCache = {};
+
+  function timeAgo(ts) {
+    const d = Date.now() - ts;
+    if (d < 60000) return '刚刚';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+    if (d < 604800000) return Math.floor(d / 86400000) + ' 天前';
+    return new Date(ts).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+  }
+
+  function domain(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+  }
+
+  async function thumb(item) {
+    if (imageCache[item.id]) return imageCache[item.id];
+    const data = await window.nook.getItemImage(item.image);
+    imageCache[item.id] = data;
+    return data;
+  }
+
+  async function render() {
+    const doneCount = items.filter(i => i.done).length;
+    $('pillCount').textContent = items.length;
+    $('headCount').textContent = items.length + ' 条记录' + (doneCount ? ' · ' + doneCount + ' 已完成' : '');
+    const list = $('list');
+    list.innerHTML = '';
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.innerHTML = `
+        <div class="empty-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8b93a8" stroke-width="1.6">
+            <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/>
+            <path d="M4 17l5-5 3.5 3.5L16 12l4 5"/>
+          </svg>
+        </div>
+        <div class="empty-title">还没有记录</div>
+        <div class="empty-sub">按 ⌘⇧8 框选截图<br>或用系统截图，自动弹窗记录</div>`;
+      list.appendChild(empty);
+      return;
+    }
+    // 已完成的沉到列表末尾，未完成的保持原顺序
+    const ordered = [...items].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
+    for (const item of ordered) {
+      const card = document.createElement('div');
+      card.className = 'card' + (item.done ? ' done' : '');
+      const check = document.createElement('div');
+      check.className = 'check' + (item.done ? ' on' : '');
+      check.textContent = item.done ? '✓' : '';
+      check.title = item.done ? '标记未完成' : '标记完成';
+      check.onclick = (e) => {
+        e.stopPropagation();
+        window.nook.updateItem({ id: item.id, done: !item.done });
+      };
+      const img = document.createElement('img');
+      img.className = 'thumb';
+      img.src = await thumb(item);
+      const body = document.createElement('div');
+      body.className = 'card-body';
+      const title = document.createElement('div');
+      title.className = 'card-title';
+      title.textContent = item.note || (domain(item.url) || '一张截图');
+      const meta = document.createElement('div');
+      meta.className = 'card-meta';
+      const src = domain(item.url);
+      meta.textContent = (src ? src + ' · ' : '') + timeAgo(item.createdAt);
+      body.appendChild(title);
+      body.appendChild(meta);
+      if (item.tags && item.tags.length) {
+        const tags = document.createElement('div');
+        tags.className = 'card-tags';
+        item.tags.slice(0, 3).forEach(t => {
+          const el = document.createElement('span');
+          el.className = 'tag';
+          el.textContent = t;
+          tags.appendChild(el);
+        });
+        body.appendChild(tags);
+      }
+      const del = document.createElement('button');
+      del.className = 'del';
+      del.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+      del.title = '删除';
+      del.onclick = (e) => {
+        e.stopPropagation();
+        nookConfirm('删除这条记录？').then(ok => { if (ok) window.nook.deleteItem(item.id); });
+      };
+      card.appendChild(check);
+      card.appendChild(img);
+      card.appendChild(body);
+      card.appendChild(del);
+      card.onclick = () => openDetail(item);
+      list.appendChild(card);
+    }
+  }
+
+  async function openDetail(item) {
+    activeId = item.id;
+    $('detailImg').src = await thumb(item);
+    $('detailNote').value = item.note || '';
+    $('detailUrl').textContent = item.url || '无链接';
+    $('detailUrl').onclick = () => { if (item.url) window.nook.openUrl(item.url); };
+    $('detail').classList.add('show');
+    window.nook.setDetail(true);
+    setTimeout(() => $('detailNote').focus(), 50);
+  }
+
+  function closeDetail() {
+    $('detail').classList.remove('show');
+    activeId = null;
+    window.nook.setDetail(false);
+  }
+
+  window.nook.onItems(async data => {
+    items = data || [];
+    Object.keys(imageCache).forEach(id => {
+      if (!items.find(i => i.id === id)) delete imageCache[id];
+    });
+    await render();
+  });
+
+  window.nook.onMode(data => {
+    document.body.classList.toggle('collapsed', !!data.collapsed);
+  });
+
+  (async () => {
+    const items0 = await window.nook.getItems();
+    items = items0 || [];
+    await render();
+    const s = await window.nook.getSettings();
+    document.body.classList.toggle('collapsed', !!s.collapsed);
+  })();
+
+  $('pillOpen').onclick = () => window.nook.expand();
+  // 胶囊：左键拖动（主进程实现）、右键直接退出
+  const pill = $('pill');
+  pill.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    if (e.target.closest('.pill-open')) return; // 按钮不触发拖动
+    window.nook.startDrag();
+  });
+  window.addEventListener('mouseup', () => window.nook.endDrag());
+  pill.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    window.nook.pillMenu(); // 右键：弹出选项菜单（展开/退出）
+  });
+  $('collapse').onclick = () => window.nook.collapse();
+  $('newBtn').onclick = () => window.nook.newCapture();
+  $('detailBack').onclick = closeDetail;
+
+  $('revealBtn').onclick = () => {
+    const item = items.find(i => i.id === activeId);
+    if (item) window.nook.revealImage(item.image);
+  };
+  $('detailSave').onclick = () => {
+    if (!activeId) return;
+    const item = items.find(i => i.id === activeId);
+    window.nook.updateItem({ id: activeId, note: $('detailNote').value.trim() });
+    closeDetail();
+  };
+
+  // 奶油风格确认弹窗（替代原生 confirm）
+  let confirmResolve = null;
+  function nookConfirm(msg) {
+    $('confirmMsg').textContent = msg;
+    $('confirmMask').classList.add('show');
+    return new Promise(res => { confirmResolve = res; });
+  }
+  function settleConfirm(v) {
+    $('confirmMask').classList.remove('show');
+    if (confirmResolve) { confirmResolve(v); confirmResolve = null; }
+  }
+  $('confirmOk').onclick = () => settleConfirm(true);
+  $('confirmCancel').onclick = () => settleConfirm(false);
+  $('confirmMask').onclick = (e) => { if (e.target === $('confirmMask')) settleConfirm(false); };
+
+  let resizing = false;
+  $('resize').onmousedown = (e) => {
+    e.preventDefault();
+    resizing = true;
+    document.body.style.cursor = 'nwse-resize';
+  };
+  window.addEventListener('mousemove', (e) => {
+    if (!resizing) return;
+    window.nook.resize({ width: e.clientX + 8, height: e.clientY + 8 });
+  });
+  window.addEventListener('mouseup', () => {
+    resizing = false;
+    document.body.style.cursor = '';
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeDetail(); settleConfirm(false); }
+  });
+</script>
+
+</body>
+</html>
