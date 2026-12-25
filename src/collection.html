@@ -48,6 +48,13 @@
   }
   .pill-open:hover { color: var(--green); }
   .pill-actions { display: flex; align-items: center; gap: 2px; -webkit-app-region: no-drag; }
+  .pill-quit {
+    -webkit-app-region: no-drag; cursor: pointer; padding: 0;
+    width: 20px; height: 20px; border: none; border-radius: 50%;
+    background: transparent; color: #A19988;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pill-quit:hover { color: #C2604A; background: rgba(80,64,40,.08); }
 
   /* ---------- expanded panel：奶油机身 ---------- */
   #panel {
@@ -236,14 +243,18 @@
   .new-btn:hover { background: linear-gradient(180deg,#C0EE9F,#9ED97D); }
   .new-btn:active { transform: translateY(2px); box-shadow: none; }
   .hint { font-size: 10px; color: #A19988; }
-  .resize {
-    position: absolute; right: 0; bottom: 0; width: 16px; height: 16px;
-    cursor: nwse-resize; z-index: 5;
+  .foot-right { display: flex; align-items: center; gap: 9px; -webkit-app-region: no-drag; }
+  .quit-btn {
+    -webkit-app-region: no-drag; cursor: pointer; padding: 0; flex: none;
+    width: 22px; height: 22px; border: 1px solid rgba(80,64,40,.16); border-radius: 50%;
+    background: rgba(255,255,255,.7); color: #9B9382;
+    display: flex; align-items: center; justify-content: center;
   }
-  .resize::after {
-    content: ''; position: absolute; right: 3px; bottom: 3px;
-    width: 8px; height: 8px; border-right: 2px solid #9DBA82; border-bottom: 2px solid #9DBA82;
-    border-radius: 0 0 3px 0;
+  .quit-btn:hover { background: #F7DED7; border-color: #E7B7A9; color: #B8543C; }
+  .quit-btn:active { transform: translateY(1px); }
+  .resize {
+    position: absolute; right: 0; bottom: 0; width: 12px; height: 12px;
+    cursor: nwse-resize; z-index: 5;
   }
 
   /* ---------- detail overlay ---------- */
@@ -297,6 +308,9 @@
     <button class="pill-open" id="pillOpen">展开
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
     </button>
+    <button class="pill-quit" id="pillQuit" title="退出 Nook">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+    </button>
   </div>
 </div>
 
@@ -318,7 +332,12 @@
 
   <div class="foot">
     <button class="new-btn" id="newBtn">＋ 新截图</button>
-    <span class="hint">⌘⇧8 框选截图</span>
+    <div class="foot-right">
+      <span class="hint">⌘⇧8 框选截图</span>
+      <button class="quit-btn" id="quitBtn" title="退出 Nook">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+      </button>
+    </div>
   </div>
   <div class="resize" id="resize"></div>
 
@@ -496,11 +515,13 @@
   })();
 
   $('pillOpen').onclick = () => window.nook.expand();
-  // 胶囊：左键拖动（主进程实现）、右键直接退出
+  $('pillQuit').onclick = () => window.nook.quit();
+  $('quitBtn').onclick = () => window.nook.quit();
+  // 胶囊：左键拖动（主进程实现）、右键弹出菜单
   const pill = $('pill');
   pill.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
-    if (e.target.closest('.pill-open')) return; // 按钮不触发拖动
+    if (e.target.closest('.pill-actions')) return; // 按钮不触发拖动
     window.nook.startDrag();
   });
   window.addEventListener('mouseup', () => window.nook.endDrag());
